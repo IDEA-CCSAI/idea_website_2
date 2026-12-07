@@ -1,51 +1,39 @@
 'use client'
 
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import React, { useState } from 'react'
+import { useEffect, useRef } from 'react'
 
-import type { Theme } from './types'
+import { getImplicitPreference, themeLocalStorageKey } from '../shared'
+import { themeIsValid } from '../types'
 
-import { useTheme } from '..'
-import { themeLocalStorageKey } from './types'
+export function ThemeSelector() {
+  const select = useRef<HTMLSelectElement>(null)
 
-export const ThemeSelector: React.FC = () => {
-  const { setTheme } = useTheme()
-  const [value, setValue] = useState('')
-
-  const onThemeChange = (themeToSet: Theme & 'auto') => {
-    if (themeToSet === 'auto') {
-      setTheme(null)
-      setValue('auto')
-    } else {
-      setTheme(themeToSet)
-      setValue(themeToSet)
-    }
-  }
-
-  React.useEffect(() => {
+  useEffect(() => {
     const preference = window.localStorage.getItem(themeLocalStorageKey)
-    setValue(preference ?? 'auto')
+    if (select.current) select.current.value = themeIsValid(preference) ? preference : 'auto'
   }, [])
 
+  function changeTheme(value: string) {
+    if (themeIsValid(value)) {
+      window.localStorage.setItem(themeLocalStorageKey, value)
+    } else {
+      window.localStorage.removeItem(themeLocalStorageKey)
+    }
+
+    document.documentElement.dataset.theme = themeIsValid(value) ? value : getImplicitPreference()
+  }
+
   return (
-    <Select onValueChange={onThemeChange} value={value}>
-      <SelectTrigger
-        aria-label="Select a theme"
-        className="w-auto bg-transparent gap-2 pl-0 md:pl-3 border-none"
-      >
-        <SelectValue placeholder="Theme" />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value="auto">Auto</SelectItem>
-        <SelectItem value="light">Light</SelectItem>
-        <SelectItem value="dark">Dark</SelectItem>
-      </SelectContent>
-    </Select>
+    <select
+      aria-label="Select a theme"
+      className="rounded bg-[#1b1e24] p-1 font-mono text-sm text-[#eef1f6]"
+      defaultValue="auto"
+      onChange={(event) => changeTheme(event.target.value)}
+      ref={select}
+    >
+      <option value="auto">Auto</option>
+      <option value="light">Light</option>
+      <option value="dark">Dark</option>
+    </select>
   )
 }

@@ -5,14 +5,13 @@ import { EventNote } from '@/components/Notebook/EventNote'
 import { Ink } from '@/components/Notebook/Ink'
 import { SectionHeading } from '@/components/Notebook/SectionHeading'
 import type { Event } from '@/payload-types'
-import { eventFull } from '@/utilities/formatEventDate'
 import { getEvents } from '@/utilities/getEvents'
 import { INSTAGRAM_HANDLE } from '@/utilities/siteConfig'
 
 export const dynamic = 'force-dynamic'
 
 export default async function EventsPage() {
-  const { weekly, upcoming, past } = await getEvents()
+  const { weekly, upcoming, past, undated } = await getEvents()
 
   return (
     <main className="container pt-14 pb-28 flex flex-col gap-24">
@@ -50,40 +49,41 @@ export default async function EventsPage() {
         )}
       </section>
 
-      {/* Archive */}
+      {undated.length > 0 && (
+        <section className="flex flex-col gap-12">
+          <Ink>
+            <SectionHeading fig="Date to be announced" title="In the works." />
+          </Ink>
+          <NoteGrid events={undated} />
+        </section>
+      )}
+
       {past.length > 0 && (
-        <section className="flex flex-col gap-8">
+        <section className="flex flex-col gap-12">
           <Ink>
             <SectionHeading fig="Archive" title="Already happened." />
           </Ink>
-          <ol className="border-t-2 border-[var(--ink)]">
-            {past.map((event) => (
-              <li
-                className="grid gap-2 md:grid-cols-12 py-4 border-b border-[var(--ink)]/25 items-baseline"
-                key={event.id}
-              >
-                <span className="label md:col-span-3">{eventFull(event.date)}</span>
-                <span className="md:col-span-6 font-display text-xl font-bold line-through decoration-[var(--ink-soft)]/50">
-                  {event.title}
-                </span>
-                <span className="md:col-span-3 font-hand text-2xl text-[var(--blueprint)] md:text-right">
-                  ✓ done
-                </span>
-              </li>
-            ))}
-          </ol>
+          <NoteGrid events={past} archived />
         </section>
       )}
     </main>
   )
 }
 
-function NoteGrid({ events, offset = 0 }: { events: Event[]; offset?: number }) {
+function NoteGrid({
+  events,
+  offset = 0,
+  archived = false,
+}: {
+  events: Event[]
+  offset?: number
+  archived?: boolean
+}) {
   return (
-    <div className="grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid items-start gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
       {events.map((event, i) => (
         <Ink delay={(i % 3) * 120} key={event.id}>
-          <EventNote event={event} index={i + offset} />
+          <EventNote event={event} index={i + offset} archived={archived} />
         </Ink>
       ))}
     </div>

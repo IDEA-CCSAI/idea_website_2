@@ -29,6 +29,7 @@ import { slugField } from 'payload'
 
 export const Posts: CollectionConfig<'posts'> = {
   slug: 'posts',
+  labels: { singular: 'Blog post', plural: 'Blog posts' },
   access: {
     create: authenticated,
     delete: authenticated,
@@ -48,7 +49,9 @@ export const Posts: CollectionConfig<'posts'> = {
     },
   },
   admin: {
-    defaultColumns: ['title', 'slug', 'updatedAt'],
+    defaultColumns: ['title', 'publishedAt', 'updatedAt'],
+    description: 'Write a new post or edit an existing one. Publish when it is ready for visitors.',
+    hideAPIURL: true,
     livePreview: {
       url: ({ data, req }) =>
         generatePreviewPath({
@@ -80,6 +83,8 @@ export const Posts: CollectionConfig<'posts'> = {
               name: 'heroImage',
               type: 'upload',
               relationTo: 'media',
+              label: 'Cover image',
+              admin: { components: { Field: '/components/Admin/ClipboardImageUpload#ImageUploadField' } },
             },
             {
               name: 'content',
@@ -96,7 +101,7 @@ export const Posts: CollectionConfig<'posts'> = {
                   ]
                 },
               }),
-              label: false,
+              label: 'Post content',
               required: true,
             },
           ],

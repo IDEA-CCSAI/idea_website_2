@@ -100,6 +100,36 @@ body::before {
   color: #1d1f24;
 }
 
+.featured-event-art {
+  position: relative;
+  background-color: #1b385e;
+  background-image:
+    linear-gradient(rgb(174 206 250 / 0.14) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(174 206 250 / 0.14) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.featured-event-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to bottom, #14263f, transparent 35%);
+}
+
+@media (width >= 48rem) {
+  .featured-event-art {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 57%;
+    aspect-ratio: auto;
+  }
+
+  .featured-event-art::after {
+    background: linear-gradient(to right, #14263f, rgb(20 38 63 / 0.94) 18%, transparent 56%);
+  }
+}
+
 @layer components {
   .font-display {
     font-family: var(--font-space-grotesk), var(--font-geist-sans), sans-serif;

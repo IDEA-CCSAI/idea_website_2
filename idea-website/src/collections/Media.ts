@@ -5,6 +5,7 @@ import {
   InlineToolbarFeature,
   lexicalEditor,
 } from '@payloadcms/richtext-lexical'
+import { access } from 'node:fs/promises'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
@@ -13,10 +14,17 @@ import { authenticated } from '../access/authenticated'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
+const mediaDirectory = path.resolve(dirname, '../../public/media')
 
 export const Media: CollectionConfig = {
   slug: 'media',
-  folders: true,
+  labels: { singular: 'Media file', plural: 'Media library' },
+  admin: {
+    components: { edit: { Upload: '/components/Admin/ClipboardImageUpload#MediaUpload' } },
+    description:
+      'Open a file and choose Delete from its menu. Replace any event or blog images that still use the file.',
+    hideAPIURL: true,
+  },
   access: {
     create: authenticated,
     delete: authenticated,
@@ -24,11 +32,7 @@ export const Media: CollectionConfig = {
     update: authenticated,
   },
   fields: [
-    {
-      name: 'alt',
-      type: 'text',
-      //required: true,
-    },
+    { name: 'alt', type: 'text' },
     {
       name: 'caption',
       type: 'richText',
@@ -40,8 +44,19 @@ export const Media: CollectionConfig = {
     },
   ],
   upload: {
-    // Upload to the public/media directory in Next.js making them publicly accessible even outside of Payload
-    staticDir: path.resolve(dirname, '../../public/media'),
+    staticDir: mediaDirectory,
+    handlers: [
+      (_req, { params: { filename } }) => {
+        if (process.env.BLOB_READ_WRITE_TOKEN) return
+        const filePath = path.resolve(mediaDirectory, filename)
+        if (path.dirname(filePath) !== mediaDirectory) return
+
+        return access(filePath).catch((error: NodeJS.ErrnoException) => {
+          if (error.code !== 'ENOENT') throw error
+          return new Response('Media file not found.', { status: 404 })
+        }) as Promise<void> | Promise<Response>
+      },
+    ],
     adminThumbnail: 'thumbnail',
     focalPoint: true,
     imageSizes: [

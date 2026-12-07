@@ -14,7 +14,7 @@ export const SectionHeading: React.FC<{
       <span className="label whitespace-nowrap">{fig}</span>
       <span className="h-px flex-1 bg-[var(--ink)] opacity-30" />
       {note && (
-        <span className="font-hand text-xl text-[var(--blueprint)] -rotate-2 whitespace-nowrap">
+        <span className="min-w-0 -rotate-2 text-right font-hand text-xl text-[var(--blueprint)] sm:whitespace-nowrap">
           {note}
         </span>
       )}

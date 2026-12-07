@@ -17,3 +17,7 @@ export const getMediaUrl = (url: string | null | undefined, cacheTag?: string | 
 
   return cacheTag ? `${url}?${cacheTag}` : url
 }
+
+export function canOptimizeEventImage(url: string) {
+  return url.startsWith('/api/media/file/') || /^https:\/\/[^/]+\.public\.blob\.vercel-storage\.com\//.test(url)
+}

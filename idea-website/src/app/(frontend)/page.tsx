@@ -2,10 +2,10 @@ import configPromise from '@payload-config'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getPayload } from 'payload'
-import React from 'react'
+import React, { Suspense } from 'react'
 
 import { DrawnLogo } from '@/components/Notebook/DrawnLogo'
-import { EventNote } from '@/components/Notebook/EventNote'
+import { FeaturedEvent } from '@/components/Notebook/FeaturedEvent'
 import { Ink } from '@/components/Notebook/Ink'
 import { Pillars } from '@/components/Notebook/Pillars'
 import { ScribbleArrow, ScribbleUnderline } from '@/components/Notebook/Scribbles'
@@ -21,23 +21,7 @@ import {
 
 export const dynamic = 'force-dynamic'
 
-export default async function HomePage() {
-  const payload = await getPayload({ config: configPromise })
-
-  const [{ weekly, upcoming }, posts] = await Promise.all([
-    getEvents({ upcomingLimit: 4, pastLimit: 0 }),
-    payload.find({
-      collection: 'posts',
-      overrideAccess: false,
-      sort: '-publishedAt',
-      limit: 3,
-      depth: 0,
-      select: { title: true, slug: true, publishedAt: true, meta: true },
-    }),
-  ])
-
-  const board = [...weekly, ...upcoming].slice(0, 4)
-
+export default function HomePage() {
   return (
     <main className="flex flex-col gap-28 md:gap-36 pb-28">
       {/* ───────────────────────── HERO ───────────────────────── */}
@@ -144,22 +128,9 @@ export default async function HomePage() {
           />
         </Ink>
 
-        {board.length === 0 ? (
-          <div className="note max-w-md" style={{ '--tilt': '-1.5deg' } as React.CSSProperties}>
-            <span aria-hidden className="tape" />
-            <p className="font-hand text-3xl leading-tight">
-              Nothing pinned yet. Follow {INSTAGRAM_HANDLE} so you catch the next one!
-            </p>
-          </div>
-        ) : (
-          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
-            {board.map((event, i) => (
-              <Ink delay={i * 120} key={event.id}>
-                <EventNote event={event} index={i} />
-              </Ink>
-            ))}
-          </div>
-        )}
+        <Suspense fallback={<p className="label min-h-24">Loading upcoming events…</p>}>
+          <UpcomingEvents />
+        </Suspense>
 
         <Link className="btn-ghost self-start" href="/events">
           See all events →
@@ -172,37 +143,9 @@ export default async function HomePage() {
           <SectionHeading fig="FIG. 3 — From the notebook" title="Latest entries." />
         </Ink>
 
-        <Ink className="lined border-2 border-[var(--ink)]">
-          {posts.docs.length === 0 ? (
-            <p className="font-hand text-3xl px-6 py-8 text-[var(--ink-soft)]">
-              These pages are still blank… first entry coming soon.
-            </p>
-          ) : (
-            <ol>
-              {posts.docs.map((post, i) => (
-                <li className="border-b border-[var(--grid-major)] last:border-0" key={post.id}>
-                  <Link
-                    className="group grid gap-2 md:grid-cols-12 px-6 py-6 items-baseline"
-                    href={`/posts/${post.slug}`}
-                  >
-                    <span className="label md:col-span-3">
-                      Entry {String(posts.docs.length - i).padStart(2, '0')}
-                      {post.publishedAt ? ` · ${eventFull(post.publishedAt)}` : ''}
-                    </span>
-                    <span className="md:col-span-8 font-display text-2xl md:text-3xl font-bold">
-                      <span className="px-1 -mx-1 transition-colors group-hover:bg-[var(--hl)] group-hover:text-[#1d1f24]">
-                        {post.title}
-                      </span>
-                    </span>
-                    <span className="hidden md:block md:col-span-1 text-right font-hand text-3xl transition-transform group-hover:translate-x-1">
-                      →
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ol>
-          )}
-        </Ink>
+        <Suspense fallback={<p className="label min-h-24">Loading blog posts…</p>}>
+          <LatestPosts />
+        </Suspense>
 
         <Link className="btn-ghost self-start" href="/posts">
           Read the blog →
@@ -234,6 +177,86 @@ export default async function HomePage() {
         </Ink>
       </section>
     </main>
+  )
+}
+
+async function UpcomingEvents() {
+  const { weekly, upcoming } = await getEvents({ upcomingLimit: 4, includeArchive: false })
+  const [nextEvent, ...moreEvents] = [...upcoming, ...weekly].slice(0, 4)
+
+  if (!nextEvent) {
+    return (
+      <div className="rounded-xl border border-[var(--border)] bg-[var(--paper-2)] p-7 sm:p-10">
+        <p className="font-display text-2xl font-bold">Nothing scheduled yet.</p>
+        <p className="mt-2 text-[var(--ink-soft)]">
+          Follow{' '}
+          <a className="underline underline-offset-4" href={INSTAGRAM_URL}>
+            {INSTAGRAM_HANDLE}
+          </a>{' '}
+          for the next event.
+        </p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="grid gap-5">
+      <FeaturedEvent event={nextEvent} featured />
+      {moreEvents.length > 0 && (
+        <div className="grid gap-5 md:grid-cols-2">
+          {moreEvents.map((event) => (
+            <FeaturedEvent event={event} key={event.id} />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+async function LatestPosts() {
+  const payload = await getPayload({ config: configPromise })
+  const { docs: posts } = await payload.find({
+    collection: 'posts',
+    overrideAccess: false,
+    sort: '-publishedAt',
+    limit: 3,
+    pagination: false,
+    depth: 0,
+    select: { title: true, slug: true, publishedAt: true },
+  })
+
+  return (
+    <Ink className="lined border-2 border-[var(--ink)]">
+      {posts.length === 0 ? (
+        <p className="font-hand text-3xl px-6 py-8 text-[var(--ink-soft)]">
+          These pages are still blank… first entry coming soon.
+        </p>
+      ) : (
+        <ol>
+          {posts.map((post, i) => (
+            <li className="border-b border-[var(--grid-major)] last:border-0" key={post.id}>
+              <Link
+                className="group grid gap-2 md:grid-cols-12 px-6 py-6 items-baseline"
+                href={`/posts/${post.slug}`}
+              >
+                <span className="label md:col-span-3">
+                  Entry {String(posts.length - i).padStart(2, '0')}
+                  {post.publishedAt ? ` · ${eventFull(post.publishedAt)}` : ''}
+                </span>
+                <span className="md:col-span-8 font-display text-2xl md:text-3xl font-bold">
+                  <span className="px-1 -mx-1 transition-colors group-hover:bg-[var(--hl)] group-hover:text-[#1d1f24]">
+                    {post.title}
+                  </span>
+                </span>
+                <span className="hidden md:block md:col-span-1 text-right font-hand text-3xl transition-transform group-hover:translate-x-1">
+                  →
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      )}
+    </Ink>
   )
 }
 

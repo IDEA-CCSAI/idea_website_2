@@ -1,38 +1,87 @@
 import configPromise from '@payload-config'
-import { getPayload } from 'payload'
+import { getPayload, type Where } from 'payload'
 
-/** Weekly (pinned) events, upcoming one-time events, and past one-time events. */
-export async function getEvents({ upcomingLimit = 50, pastLimit = 20 } = {}) {
+const eventCardFields = {
+  title: true,
+  date: true,
+  repeats: true,
+  schedule: true,
+  location: true,
+  description: true,
+  image: true,
+  landscapeImage: true,
+  landscapeCrop: true,
+  posterCrop: true,
+  link: true,
+  showDetails: true,
+  slug: true,
+  createdAt: true,
+  updatedAt: true,
+} as const
+
+export async function getEvents({ upcomingLimit = 50, includeArchive = true } = {}) {
   const payload = await getPayload({ config: configPromise })
   const now = new Date().toISOString()
+  const active: Where = { archived: { not_equals: true } }
+  const oneTime: Where = { repeats: { not_equals: 'weekly' } }
 
-  const [weekly, upcoming, past] = await Promise.all([
-    payload.find({
-      collection: 'events',
-      where: { repeats: { equals: 'weekly' } },
-      sort: 'date',
-      limit: 10,
-      depth: 1,
-    }),
-    payload.find({
-      collection: 'events',
-      where: {
-        and: [{ repeats: { not_equals: 'weekly' } }, { date: { greater_than_equal: now } }],
-      },
-      sort: 'date',
-      limit: upcomingLimit,
-      depth: 1,
-    }),
-    pastLimit > 0
-      ? payload.find({
-          collection: 'events',
-          where: { and: [{ repeats: { not_equals: 'weekly' } }, { date: { less_than: now } }] },
-          sort: '-date',
-          limit: pastLimit,
-          depth: 1,
-        })
-      : Promise.resolve({ docs: [] }),
+  const findCards = (where: Where, sort: string, limit: number) =>
+    payload
+      .find({
+        collection: 'events',
+        where,
+        sort,
+        limit,
+        overrideAccess: false,
+        pagination: false,
+        depth: 1,
+        select: eventCardFields,
+      })
+      .then(({ docs }) => docs)
+
+  const [weekly, upcoming, past, undated] = await Promise.all([
+    findCards({ and: [active, { repeats: { equals: 'weekly' } }] }, 'date', 10),
+    findCards(
+      { and: [active, oneTime, { date: { greater_than_equal: now } }] },
+      'date',
+      upcomingLimit,
+    ),
+    includeArchive
+      ? findCards(
+          {
+            or: [{ archived: { equals: true } }, { and: [oneTime, { date: { less_than: now } }] }],
+          },
+          '-date',
+          20,
+        )
+      : [],
+    includeArchive
+      ? findCards(
+          {
+            and: [
+              active,
+              oneTime,
+              { or: [{ date: { exists: false } }, { date: { equals: null } }] },
+            ],
+          },
+          '-createdAt',
+          50,
+        )
+      : [],
   ])
 
-  return { weekly: weekly.docs, upcoming: upcoming.docs, past: past.docs }
+  return { weekly, upcoming, past, undated }
+}
+
+export async function getEventDetails(slug: string) {
+  const payload = await getPayload({ config: configPromise })
+  const { docs } = await payload.find({
+    collection: 'events',
+    where: { slug: { equals: slug }, showDetails: { equals: true } },
+    limit: 1,
+    pagination: false,
+    overrideAccess: false,
+    depth: 1,
+  })
+  return docs[0] ?? null
 }
