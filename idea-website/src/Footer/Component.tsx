@@ -48,7 +48,7 @@ export async function Footer() {
           <a className="font-mono text-sm hover:text-[var(--hl)] break-all" href={`mailto:${CONTACT_EMAIL}`}>
             {CONTACT_EMAIL}
           </a>
-          <div className="mt-4 [&_button]:text-[#eef1f6] [&_button]:font-mono [&_button]:text-sm">
+          <div className="mt-4 flex items-center gap-2">
             <span className="label !text-[#9aa3b2]">Paper</span>
             <ThemeSelector />
           </div>

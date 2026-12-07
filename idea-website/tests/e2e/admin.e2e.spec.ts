@@ -1,41 +1,39 @@
-import { test, expect, Page } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import { login } from '../helpers/login'
 import { seedTestUser, cleanupTestUser, testUser } from '../helpers/seedUser'
 
 test.describe('Admin Panel', () => {
   let page: Page
+  let userId: string | undefined
 
-  test.beforeAll(async ({ browser }, testInfo) => {
-    await seedTestUser()
-
-    const context = await browser.newContext()
-    page = await context.newPage()
-
-    await login({ page, user: testUser })
+  test.beforeAll(async ({ browser, baseURL }) => {
+    userId = await seedTestUser()
+    page = await browser.newPage({ baseURL })
+    await login({ page, serverURL: baseURL, user: testUser })
   })
 
   test.afterAll(async () => {
-    await cleanupTestUser()
+    try {
+      await page?.context().close()
+    } finally {
+      if (userId) await cleanupTestUser(userId)
+    }
   })
 
-  test('can navigate to dashboard', async () => {
-    await page.goto('http://localhost:3000/admin')
-    await expect(page).toHaveURL('http://localhost:3000/admin')
-    const dashboardArtifact = page.locator('span[title="Dashboard"]').first()
-    await expect(dashboardArtifact).toBeVisible()
+  test('admin entry opens the events workspace', async () => {
+    await page.goto('/admin')
+    await expect(page).toHaveURL(/\/admin\/collections\/events(?:\?|$)/)
+    await expect(page.getByRole('link', { name: 'Blog posts', exact: true })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Media library', exact: true })).toBeVisible()
   })
 
-  test('can navigate to list view', async () => {
-    await page.goto('http://localhost:3000/admin/collections/users')
-    await expect(page).toHaveURL('http://localhost:3000/admin/collections/users')
-    const listViewArtifact = page.locator('h1', { hasText: 'Users' }).first()
-    await expect(listViewArtifact).toBeVisible()
+  test('can navigate to event list', async () => {
+    await page.goto('/admin/collections/events')
+    await expect(page.getByRole('link', { name: 'Create new Event' })).toBeVisible()
   })
 
-  test('can navigate to edit view', async () => {
-    await page.goto('http://localhost:3000/admin/collections/pages/create')
-    await expect(page).toHaveURL(/\/admin\/collections\/pages\/[a-zA-Z0-9-_]+/)
-    const editViewArtifact = page.locator('input[name="title"]')
-    await expect(editViewArtifact).toBeVisible()
+  test('can open the event editor', async () => {
+    await page.goto('/admin/collections/events/create')
+    await expect(page.getByLabel('Event name')).toBeVisible()
   })
 })

@@ -1,0 +1,78 @@
+.idea-admin-brand {
+  display: grid;
+  gap: 0.5rem;
+  text-align: center;
+}
+
+.idea-admin-brand strong {
+  font-size: 2rem;
+  line-height: 1.1;
+}
+
+.idea-admin-brand span {
+  color: var(--theme-elevation-600);
+  font-size: 1rem;
+}
+
+.idea-clipboard-upload__actions {
+  display: none;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  margin: 0.5rem 0 1rem;
+  color: var(--theme-elevation-600);
+}
+
+.idea-clipboard-upload:has(.dropzone) > .idea-clipboard-upload__actions {
+  display: flex;
+}
+
+.idea-clipboard-upload__actions button {
+  border: 1px solid var(--theme-elevation-250);
+  border-radius: 4px;
+  background: var(--theme-elevation-50);
+  color: var(--theme-text);
+  cursor: pointer;
+  padding: 0.25rem 0.6rem;
+}
+
+.idea-poster-crop {
+  border: 0;
+  margin: 1.25rem 0 0;
+  padding: 0;
+}
+
+.idea-poster-crop p {
+  color: var(--theme-elevation-600);
+}
+
+.idea-poster-crop__preview {
+  aspect-ratio: 16 / 9;
+  background: var(--theme-elevation-100);
+  border-radius: 4px;
+  margin: 0.75rem 0;
+  max-width: 32rem;
+  overflow: hidden;
+  position: relative;
+}
+
+.idea-poster-crop__preview img {
+  object-fit: cover;
+}
+
+.idea-poster-crop__controls {
+  display: grid;
+  gap: 0.6rem;
+  max-width: 32rem;
+}
+
+.idea-poster-crop__controls label {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
+.idea-poster-crop__controls input {
+  width: 60%;
+}
